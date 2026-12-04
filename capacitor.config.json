@@ -1,0 +1,8 @@
+{
+  "appId": "com.agentei.app",
+  "appName": "Agent 永",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http"
+  }
+}

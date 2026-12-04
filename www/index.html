@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="referrer" content="no-referrer">
+<title>Agent 永</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<aside id="sidebar">
+  <button id="newBtn" class="primary">+ Chat baru</button>
+  <ul id="chatList"></ul>
+  <button id="settingsBtn">⚙ Pengaturan</button>
+</aside>
+
+<main id="chatPage">
+  <header>
+    <button id="menuBtn" aria-label="Menu">☰</button>
+    <div class="title"><h1>Agent 永</h1><div id="modelLabel"></div></div>
+    <button id="headerSettingsBtn" aria-label="Pengaturan">⚙</button>
+  </header>
+  <section id="messages" aria-live="polite"></section>
+  <form id="composer">
+    <textarea id="input" rows="1" placeholder="Tulis pesan..."></textarea>
+    <button id="sendBtn" class="primary" type="submit">Kirim</button>
+  </form>
+</main>
+
+<section id="settingsPage" hidden>
+  <header>
+    <button id="backBtn" type="button" aria-label="Kembali">←</button>
+    <div class="title"><h1>Pengaturan</h1></div>
+  </header>
+  <div class="content"><div class="wrap">
+  <label for="endpoint">Endpoint 9router (Base URL)</label>
+  <input id="endpoint" type="url" placeholder="http://alamat-server:port/v1" autocomplete="off">
+  <label for="apiKey">API Key</label>
+  <div class="row">
+    <input id="apiKey" type="password" placeholder="Salin dari dashboard 9router" autocomplete="off">
+    <button id="toggleKey" type="button">Lihat</button>
+  </div>
+  <label class="check"><input id="rememberKey" type="checkbox"> Simpan API key di perangkat ini</label>
+  <label for="model">Model</label>
+  <div class="row">
+    <input id="model" list="modelOptions" placeholder="Ketik atau muat daftar" autocomplete="off">
+    <button id="loadModels" type="button">Muat model</button>
+  </div>
+  <datalist id="modelOptions"></datalist>
+  <select id="modelSelect" hidden></select>
+  <label for="systemPrompt">System prompt (opsional)</label>
+  <textarea id="systemPrompt" rows="3"></textarea>
+  <label for="temperature">Temperature (0–2, kosongkan untuk bawaan model)</label>
+  <input id="temperature" type="number" min="0" max="2" step="0.1">
+  <label class="check"><input id="stream" type="checkbox"> Tampilkan jawaban bertahap (streaming)</label>
+  <div id="status" role="status"></div>
+  <div class="actions">
+    <button id="saveBtn" type="button" class="primary">Simpan</button>
+    <button id="wipeBtn" type="button" class="danger">Hapus semua data</button>
+  </div>
+  </div></div>
+</section>
+
+<!-- Urutan skrip penting: modul dasar dimuat lebih dulu -->
+<script src="js/store.js"></script>
+<script src="js/api.js"></script>
+<script src="js/markdown.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
