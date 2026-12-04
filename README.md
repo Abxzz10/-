@@ -1,6 +1,12 @@
 # Agent 永
 
-Aplikasi Chat AI untuk 9router. Endpoint dan API key diisi di halaman **Pengaturan**.
+Aplikasi Chat AI untuk 9router. Endpoint, API key, Combo, dan Instruksi diisi di halaman **Pengaturan**.
+
+## Cara kerja
+- Urutan model dan fallback diatur di **Combo** pada dashboard 9router.
+- Jawaban yang terputus disambung otomatis (maks. 3 kali), lalu tersedia tombol **Lanjutkan**.
+- Lampiran: file teks/kode (200 KB per file, total 500 KB) dan gambar PNG/JPG/WebP. PDF, Office, dan ZIP belum didukung.
+- Gambar tidak disimpan di riwayat setelah aplikasi ditutup.
 
 ## Build APK di GitHub Actions
 1. Buat repository baru, lalu unggah seluruh isi folder ini (termasuk folder `.github`).

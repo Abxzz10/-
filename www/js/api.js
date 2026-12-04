@@ -16,7 +16,7 @@ const Api = {
     return headers;
   },
 
-  /** fetch dengan pesan error yang mudah dipahami. */
+  /** fetch dengan pesan error yang mudah dipahami; status HTTP disimpan di error. */
   async request(url, options) {
     let res;
     try { res = await fetch(url, options); }
@@ -28,21 +28,28 @@ const Api = {
       const body = await res.text().catch(() => "");
       let detail = body;
       try { const j = JSON.parse(body); detail = j.error?.message || j.error || j.message || body; } catch { /* bukan JSON */ }
-      throw new Error(`HTTP ${res.status}: ${String(detail).slice(0, 300) || res.statusText}`);
+      const error = new Error(`HTTP ${res.status}: ${String(detail).slice(0, 300) || res.statusText}`);
+      error.status = res.status;
+      throw error;
     }
     return res;
   },
 
-  /** Mengambil daftar ID model dari GET /models. */
-  async models(endpoint, apiKey, signal) {
+  /** Mengambil nama Combo saja dari GET /models, dengan urutan asli server. */
+  async combos(endpoint, apiKey, signal) {
     const res = await this.request(this.normalize(endpoint) + "/models", { headers: this.headers(apiKey), signal });
     const json = await res.json();
-    return (json.data || []).map((m) => m.id).filter(Boolean).sort();
+    return (json.data || [])
+      .filter((m) => m.owned_by === "combo" && !m.kind) // m.kind = combo web search/fetch
+      .map((m) => m.id).filter(Boolean);
   },
 
-  /** Mengirim percakapan; onText dipanggil untuk setiap potongan jawaban. */
+  /**
+   * Mengirim percakapan ke sebuah Combo.
+   * Mengembalikan finishReason; null berarti stream berakhir tanpa penanda selesai.
+   */
   async chat(config, messages, signal, onText, onActivity) {
-    const body = { model: config.model, messages, stream: config.stream };
+    const body = { model: config.combo, messages, stream: config.stream };
     if (config.temperature !== "") body.temperature = Number(config.temperature);
 
     const res = await this.request(this.normalize(config.endpoint) + "/chat/completions", {
@@ -53,10 +60,11 @@ const Api = {
     if (!(res.headers.get("content-type") || "").includes("text/event-stream")) {
       const json = await res.json();
       if (json.error) throw new Error(json.error.message || "Server mengembalikan error");
-      onText(json.choices?.[0]?.message?.content || "");
-      return;
+      const choice = json.choices?.[0];
+      onText(choice?.message?.content || "");
+      return choice?.finish_reason || "stop";
     }
-    await this.readStream(res.body, onText, onActivity);
+    return this.readStream(res.body, onText, onActivity);
   },
 
   /** Membaca Server-Sent Events baris demi baris. */
@@ -64,17 +72,19 @@ const Api = {
     const reader = stream.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
+    let finish = null;
 
     // Memproses satu baris; true berarti stream sudah selesai
     const handle = (line) => {
       if (!line.startsWith("data:")) return false;
       const data = line.slice(5).trim();
-      if (data === "[DONE]") return true;
+      if (data === "[DONE]") { finish ??= "stop"; return true; }
       let json;
       try { json = JSON.parse(data); } catch { return false; }
       if (json.error) throw new Error(json.error.message || "Error saat streaming");
-      const text = json.choices?.[0]?.delta?.content;
-      if (text) onText(text);
+      const choice = json.choices?.[0];
+      if (choice?.delta?.content) onText(choice.delta.content);
+      if (choice?.finish_reason) finish = choice.finish_reason;
       return false;
     };
 
@@ -86,9 +96,10 @@ const Api = {
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split("\n");
         buffer = lines.pop(); // simpan baris yang belum lengkap
-        if (lines.some(handle)) return;
+        if (lines.some(handle)) return finish;
       }
       handle(buffer + decoder.decode());
+      return finish;
     } finally {
       reader.cancel().catch(() => {}); // lepaskan koneksi agar tidak bocor
     }
